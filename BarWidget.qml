@@ -48,11 +48,29 @@ BarWidget {
     return selected
   }
   readonly property int remainingSeconds: primaryTimer ? primaryTimer.remainingSeconds : 0
-  readonly property string timeLabel: {
-    var m = Math.floor(remainingSeconds / 60)
-    var s = remainingSeconds % 60
-    return m + ":" + (s < 10 ? "0" : "") + s
+
+  // Stopwatch: stopwatchStartedAt > 0 while running; stopwatchElapsed holds
+  // the milliseconds accumulated before the last pause.
+  readonly property string mode: settings.mode === "stopwatch" ? "stopwatch" : "timer"
+  readonly property double stopwatchStartedAt: Number(settings.stopwatchStartedAt || 0)
+  readonly property double stopwatchBase: Number(settings.stopwatchElapsed || 0)
+  readonly property bool stopwatchRunning: stopwatchStartedAt > 0
+  readonly property bool stopwatchActive: stopwatchRunning || stopwatchBase > 0
+  readonly property double stopwatchElapsedMs: stopwatchBase + (stopwatchRunning ? Math.max(0, nowTick - stopwatchStartedAt) : 0)
+  readonly property int stopwatchSeconds: Math.floor(stopwatchElapsedMs / 1000)
+
+  // The bar shows the active mode's clock, falling back to the other one.
+  readonly property bool showStopwatch: stopwatchActive && (mode === "stopwatch" || timerCount === 0)
+  readonly property bool showClock: timerCount > 0 || stopwatchActive
+
+  function formatClock(total) {
+    var h = Math.floor(total / 3600)
+    var m = Math.floor(total / 60) % 60
+    var s = total % 60
+    if (h > 0) return h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
+    return Math.floor(total / 60) + ":" + (s < 10 ? "0" : "") + s
   }
+  readonly property string timeLabel: showStopwatch ? formatClock(stopwatchSeconds) : formatClock(remainingSeconds)
 
   function refresh() { nowTick = Date.now() }
   function storedTimers() {
@@ -115,6 +133,24 @@ BarWidget {
     save({ timers: timers })
     refresh()
   }
+  function setMode(value) {
+    if (value !== mode) save({ mode: value === "stopwatch" ? "stopwatch" : "timer" })
+  }
+  function startStopwatch() {
+    if (stopwatchRunning) return
+    save({ stopwatchStartedAt: Date.now(), stopwatchElapsed: stopwatchBase })
+    refresh()
+  }
+  function pauseStopwatch() {
+    if (!stopwatchRunning) return
+    save({ stopwatchStartedAt: 0, stopwatchElapsed: stopwatchBase + Math.max(0, Date.now() - stopwatchStartedAt) })
+    refresh()
+  }
+  function toggleStopwatch() { if (stopwatchRunning) pauseStopwatch(); else startStopwatch() }
+  function resetStopwatch() {
+    save({ stopwatchStartedAt: 0, stopwatchElapsed: 0 })
+    refresh()
+  }
   function completeExpiredTimers() {
     var timers = storedTimers()
     var now = Date.now()
@@ -137,10 +173,11 @@ BarWidget {
   function injectPanel() {
     var p = panelLoader.item
     if (!p) return
-    p.bar = bar; p.settings = settings; p.anchorItem = root.timerCount > 0 ? countdownButton : button; p.hostWidget = root
+    p.bar = bar; p.settings = settings; p.anchorItem = root.showClock ? countdownButton : button; p.hostWidget = root
   }
-  implicitWidth: root.timerCount > 0 ? countdownButton.implicitWidth : button.implicitWidth
-  implicitHeight: root.timerCount > 0 ? countdownButton.implicitHeight : button.implicitHeight
+  implicitWidth: root.showClock ? countdownButton.implicitWidth : button.implicitWidth
+  implicitHeight: root.showClock ? countdownButton.implicitHeight : button.implicitHeight
+  onShowClockChanged: injectPanel()
   onBarChanged: injectPanel()
   onSettingsChanged: { refresh(); injectPanel() }
 
@@ -158,12 +195,12 @@ BarWidget {
   BarIconButton {
     id: button
     anchors.fill: parent
-    visible: root.timerCount === 0
+    visible: !root.showClock
     bar: root.bar
-    text: root.timerCount > 0 ? root.timeLabel : ""
+    text: ""
     slotSize: Style.bar.statusSlot
-    iconComponent: root.timerCount > 0 ? null : clockIcon
-    tooltipText: root.timerCount === 0 ? "Timer" : root.timerCount + (root.timerCount === 1 ? " timer" : " timers") + " · " + root.runningCount + " running · click to manage"
+    iconComponent: clockIcon
+    tooltipText: root.mode === "stopwatch" ? "Stopwatch" : "Timer"
     onPressed: function(b) { if (b === Qt.LeftButton) root.togglePanel() }
 
     Component {
@@ -194,14 +231,16 @@ BarWidget {
   WidgetButton {
     id: countdownButton
     anchors.fill: parent
-    visible: root.timerCount > 0
+    visible: root.showClock
     bar: root.bar
     text: root.timeLabel
     labelVisible: true
     fontSize: Style.font.body
     horizontalMargin: 8.75
     verticalPadding: 8.75
-    tooltipText: root.timerCount + (root.timerCount === 1 ? " timer" : " timers") + " · " + root.runningCount + " running · click to manage"
+    tooltipText: root.showStopwatch
+      ? "Stopwatch · " + (root.stopwatchRunning ? "running" : "paused") + " · click to manage"
+      : root.timerCount + (root.timerCount === 1 ? " timer" : " timers") + " · " + root.runningCount + " running · click to manage"
     onPressed: function(b) { if (b === Qt.LeftButton) root.togglePanel() }
   }
 }
