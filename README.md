@@ -23,13 +23,24 @@ That's it!
 ## How to use it
 
 1. Click the clock icon in the bar to open the timer.
-2. Enter a time in seconds, minutes, or hours and start it.
-3. While a timer runs, the bar shows the countdown. Click it to pause, resume, stop, or add another timer (up to three).
+2. Pick a quick-start time (1 to 30 minutes), or type your own in seconds, minutes, or hours and press Start.
+3. While a timer runs, the bar shows the countdown. Click it to pause, resume, or cancel a timer, or to add another one (up to three).
 4. When time is up, you'll hear the alarm and get a notification.
+
+## Requirements
+
+Everything below comes with a standard Omarchy install:
+
+- Omarchy with the shell plugin system (the `omarchy plugin` command)
+- `pw-play` from PipeWire, used to play the alarm sound
+- `omarchy-notification-send`, used to show the "Timer complete" notification
+- The freedesktop sound theme, which provides the alarm sound file
+
+The plugin doesn't need sudo, internet access, or any extra installers. It only saves its own timer settings.
 
 ## No sound?
 
-The alarm uses the freedesktop sound theme. If you don't hear anything when a timer ends, install it:
+If you don't hear anything when a timer ends, install the freedesktop sound theme:
 
 ```sh
 sudo pacman -S sound-theme-freedesktop
@@ -66,3 +77,15 @@ git -C ~/.config/omarchy/plugins/maxi.timer pull
 ```sh
 omarchy plugin remove maxi.timer
 ```
+
+If that command doesn't work (for example, if you installed by hand), delete the plugin folder instead:
+
+```sh
+rm -rf ~/.config/omarchy/plugins/maxi.timer
+```
+
+Then log out and log back in.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
