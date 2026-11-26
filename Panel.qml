@@ -71,7 +71,6 @@ Panel {
       width: Math.max(0, popup.contentWidth - popup.padding * 2 - Border.left(popup.borderSpec) - Border.right(popup.borderSpec))
       spacing: Style.space(16)
       clip: true
-      clip: true
 
       Row {
         width: parent.width
