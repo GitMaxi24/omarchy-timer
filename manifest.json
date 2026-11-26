@@ -4,6 +4,7 @@
   "name": "Timer",
   "version": "1.0.0",
   "author": "Maxi",
+  "license": "MIT",
   "description": "A quick countdown timer for the top bar",
   "kinds": ["bar-widget"],
   "entryPoints": { "barWidget": "BarWidget.qml" },
