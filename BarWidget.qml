@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import qs.Commons
@@ -11,35 +13,35 @@ BarWidget {
   property int nextTimerId: 0
   readonly property var timerEntries: {
     if (Array.isArray(settings.timers)) return settings.timers
-    var endAt = Number(settings.endAt || 0)
-    var pausedRemaining = Number(settings.pausedRemaining || 0)
+    let endAt = Number(settings.endAt || 0)
+    let pausedRemaining = Number(settings.pausedRemaining || 0)
     if (endAt > 0 || pausedRemaining > 0)
       return [{ id: "legacy", duration: Number(settings.duration || 60), endAt: endAt, pausedRemaining: pausedRemaining }]
     return []
   }
   readonly property int timerCount: timerEntries.length
   readonly property int runningCount: {
-    var count = 0
-    for (var i = 0; i < timerEntries.length; i++)
+    let count = 0
+    for (let i = 0; i < timerEntries.length; i++)
       if (Number(timerEntries[i].endAt || 0) > nowTick) count++
     return count
   }
   readonly property int pausedCount: {
-    var count = 0
-    for (var i = 0; i < timerEntries.length; i++)
+    let count = 0
+    for (let i = 0; i < timerEntries.length; i++)
       if (Number(timerEntries[i].pausedRemaining || 0) > 0) count++
     return count
   }
   readonly property bool running: runningCount > 0
   readonly property bool paused: pausedCount > 0
   readonly property var primaryTimer: {
-    var selected = null
-    var leastRemaining = Infinity
-    for (var i = 0; i < timerEntries.length; i++) {
-      var entry = timerEntries[i]
-      var pausedRemaining = Number(entry.pausedRemaining || 0)
-      var endAt = Number(entry.endAt || 0)
-      var remaining = pausedRemaining > 0 ? pausedRemaining : Math.max(0, Math.ceil((endAt - nowTick) / 1000))
+    let selected = null
+    let leastRemaining = Infinity
+    for (let i = 0; i < timerEntries.length; i++) {
+      let entry = timerEntries[i]
+      let pausedRemaining = Number(entry.pausedRemaining || 0)
+      let endAt = Number(entry.endAt || 0)
+      let remaining = pausedRemaining > 0 ? pausedRemaining : Math.max(0, Math.ceil((endAt - nowTick) / 1000))
       if (selected === null || remaining < leastRemaining) {
         selected = { id: String(entry.id || i), duration: Number(entry.duration || 60), endAt: endAt, pausedRemaining: pausedRemaining, remainingSeconds: remaining, paused: pausedRemaining > 0 }
         leastRemaining = remaining
@@ -64,9 +66,9 @@ BarWidget {
   readonly property bool showClock: timerCount > 0 || stopwatchActive
 
   function formatClock(total) {
-    var h = Math.floor(total / 3600)
-    var m = Math.floor(total / 60) % 60
-    var s = total % 60
+    let h = Math.floor(total / 3600)
+    let m = Math.floor(total / 60) % 60
+    let s = total % 60
     if (h > 0) return h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
     return Math.floor(total / 60) + ":" + (s < 10 ? "0" : "") + s
   }
@@ -77,18 +79,18 @@ BarWidget {
     if (Array.isArray(settings.timers)) return settings.timers.map(function(t) {
       return { id: String(t.id || ""), duration: Number(t.duration || 60), endAt: Number(t.endAt || 0), pausedRemaining: Number(t.pausedRemaining || 0) }
     })
-    var endAt = Number(settings.endAt || 0)
-    var pausedRemaining = Number(settings.pausedRemaining || 0)
+    let endAt = Number(settings.endAt || 0)
+    let pausedRemaining = Number(settings.pausedRemaining || 0)
     return endAt > 0 || pausedRemaining > 0
       ? [{ id: "legacy", duration: Number(settings.duration || 60), endAt: endAt, pausedRemaining: pausedRemaining }]
       : []
   }
   function save(patch) {
-    var next = { id: moduleName }
-    for (var k in settings) if (k !== "id") next[k] = settings[k]
-    for (var p in patch) next[p] = patch[p]
+    let next = { id: moduleName }
+    for (let k in settings) if (k !== "id") next[k] = settings[k]
+    for (let p in patch) next[p] = patch[p]
     if (patch.timers !== undefined) {
-      var first = patch.timers.length > 0 ? patch.timers[0] : null
+      let first = patch.timers.length > 0 ? patch.timers[0] : null
       next.duration = first ? Number(first.duration || 60) : 60
       next.endAt = first ? Number(first.endAt || 0) : 0
       next.pausedRemaining = first ? Number(first.pausedRemaining || 0) : 0
@@ -99,9 +101,9 @@ BarWidget {
   }
   function rememberAndStart(seconds) {
     seconds = Math.max(1, Math.min(86400, Math.floor(seconds)))
-    var timers = storedTimers()
+    let timers = storedTimers()
     if (timers.length >= 3) return false
-    var recent = Array.isArray(settings.recentTimes) ? settings.recentTimes.slice(0) : []
+    let recent = Array.isArray(settings.recentTimes) ? settings.recentTimes.slice(0) : []
     recent = recent.filter(function(v) { return Number(v) !== seconds })
     recent.unshift(seconds)
     if (recent.length > 4) recent.length = 4
@@ -111,23 +113,23 @@ BarWidget {
     return true
   }
   function pauseTimer(timerId) {
-    var timers = storedTimers()
-    for (var i = 0; i < timers.length; i++) if (String(timers[i].id) === String(timerId)) {
-      var remaining = Math.max(0, Math.ceil((Number(timers[i].endAt || 0) - Date.now()) / 1000))
+    let timers = storedTimers()
+    for (let i = 0; i < timers.length; i++) if (String(timers[i].id) === String(timerId)) {
+      let remaining = Math.max(0, Math.ceil((Number(timers[i].endAt || 0) - Date.now()) / 1000))
       if (remaining > 0) { timers[i].endAt = 0; timers[i].pausedRemaining = remaining; save({ timers: timers }); refresh() }
       return
     }
   }
   function resumeTimer(timerId) {
-    var timers = storedTimers()
-    for (var i = 0; i < timers.length; i++) if (String(timers[i].id) === String(timerId)) {
-      var seconds = Number(timers[i].pausedRemaining || 0)
+    let timers = storedTimers()
+    for (let i = 0; i < timers.length; i++) if (String(timers[i].id) === String(timerId)) {
+      let seconds = Number(timers[i].pausedRemaining || 0)
       if (seconds > 0) { timers[i].endAt = Date.now() + seconds * 1000; timers[i].pausedRemaining = 0; save({ timers: timers }); refresh() }
       return
     }
   }
   function stopTimer(timerId) {
-    var timers = storedTimers()
+    let timers = storedTimers()
     if (timerId === undefined) timers = []
     else timers = timers.filter(function(t) { return String(t.id) !== String(timerId) })
     save({ timers: timers })
@@ -152,15 +154,15 @@ BarWidget {
     refresh()
   }
   function completeExpiredTimers() {
-    var timers = storedTimers()
-    var now = Date.now()
-    var completed = timers.filter(function(t) { return Number(t.endAt || 0) > 0 && Number(t.endAt) <= now })
+    let timers = storedTimers()
+    let now = Date.now()
+    let completed = timers.filter(function(t) { return Number(t.endAt || 0) > 0 && Number(t.endAt) <= now })
     if (completed.length === 0) return
-    var remaining = timers.filter(function(t) { return Number(t.endAt || 0) === 0 || Number(t.endAt) > now })
+    let remaining = timers.filter(function(t) { return Number(t.endAt || 0) === 0 || Number(t.endAt) > now })
     save({ timers: remaining })
     refresh()
     Quickshell.execDetached(["/usr/bin/pw-play", "--media-role", "Notification", "--volume", "1.0", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"])
-    var count = completed.length
+    let count = completed.length
     Quickshell.execDetached(["omarchy-notification-send", "--app-name", "omarchy-action", "-u", "normal", "-t", "10000", count === 1 ? "Timer complete" : count + " timers complete", count === 1 ? "Your countdown has finished." : count + " countdowns have finished."])
   }
 
@@ -171,7 +173,7 @@ BarWidget {
   function togglePanel() { if (opened) close(); else open() }
   function closeForPopoutSwitch() { if (panelLoader.item) panelLoader.item.closeForPopoutSwitch() }
   function injectPanel() {
-    var p = panelLoader.item
+    let p = panelLoader.item
     if (!p) return
     p.bar = bar; p.settings = settings; p.anchorItem = root.showClock ? countdownButton : button; p.hostWidget = root
   }

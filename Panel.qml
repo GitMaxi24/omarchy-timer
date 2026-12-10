@@ -1,6 +1,7 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
-import Quickshell
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -12,7 +13,6 @@ Panel {
   manageIpc: false
   property var anchorItem: null
   property var hostWidget: null
-  property var settings: ({})
   property double nowTick: Date.now()
   readonly property var barIdentity: hostWidget || root
   readonly property var timerEntries: hostWidget ? hostWidget.timerEntries : []
@@ -68,10 +68,10 @@ Panel {
     open: root.opened
     centerOnBar: true
     contentWidth: popup.fittedContentWidth(Style.space(390))
-    contentHeight: popup.fittedContentHeight(content.implicitHeight)
+    contentHeight: popup.fittedContentHeight(panelContent.implicitHeight)
 
     Column {
-      id: content
+      id: panelContent
       width: Math.max(0, popup.contentWidth - popup.padding * 2 - Border.left(popup.borderSpec) - Border.right(popup.borderSpec))
       spacing: Style.space(16)
       clip: true
